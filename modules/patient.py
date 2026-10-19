@@ -49,3 +49,50 @@ def add_patient(full_name, age, gender, phone, address=None, blood_group=None):
     finally:
         if connection.is_connected():
             connection.close()
+
+def get_all_patients():
+    """Return all patients ordered by patient ID."""
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT patient_id, full_name, age, gender, phone,
+                   address, blood_group, created_at
+            FROM patients
+            ORDER BY patient_id
+        """)
+
+        return cursor.fetchall()
+
+    finally:
+        if connection.is_connected():
+            connection.close()
+
+
+def get_patient_by_id(patient_id):
+    """Return one patient's details, or None if not found."""
+
+    if (
+        not isinstance(patient_id, int)
+        or isinstance(patient_id, bool)
+        or patient_id <= 0
+    ):
+        raise ValueError("Patient ID must be a positive integer.")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT patient_id, full_name, age, gender, phone,
+                   address, blood_group, created_at
+            FROM patients
+            WHERE patient_id = %s
+        """, (patient_id,))
+
+        return cursor.fetchone()
+
+    finally:
+        if connection.is_connected():
+            connection.close()

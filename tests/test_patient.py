@@ -1,6 +1,6 @@
 
 import unittest
-
+from unittest.mock import MagicMock, patch
 from modules.patient import add_patient
 
 
@@ -33,6 +33,57 @@ class PatientValidationTests(unittest.TestCase):
     def test_empty_phone_is_rejected(self):
         with self.assertRaises(ValueError):
             add_patient("Test Patient", 25, "Male", "   ")
+    
+
+
+    @patch("modules.patient.get_connection")
+    def test_get_all_patients_returns_records(self, mock_get_connection):
+        connection = MagicMock()
+        cursor = MagicMock()
+
+        mock_get_connection.return_value = connection
+        connection.cursor.return_value = cursor
+        cursor.fetchall.return_value = [
+            {"patient_id": 1, "full_name": "Test Patient"}
+        ]
+
+        from modules.patient import get_all_patients
+        patients = get_all_patients()
+
+        self.assertEqual(len(patients), 1)
+        self.assertEqual(patients[0]["full_name"], "Test Patient")
+        cursor.execute.assert_called_once()
+        connection.close.assert_called_once()
+
+    @patch("modules.patient.get_connection")
+    def test_get_patient_by_id_returns_record(self, mock_get_connection):
+        connection = MagicMock()
+        cursor = MagicMock()
+
+        mock_get_connection.return_value = connection
+        connection.cursor.return_value = cursor
+        cursor.fetchone.return_value = {
+            "patient_id": 5,
+            "full_name": "Test Patient"
+        }
+
+        from modules.patient import get_patient_by_id
+        patient = get_patient_by_id(5)
+
+        self.assertEqual(patient["patient_id"], 5)
+        self.assertEqual(patient["full_name"], "Test Patient")
+        cursor.execute.assert_called_once()
+        connection.close.assert_called_once()
+
+    @patch("modules.patient.get_connection")
+    def test_get_patient_by_id_rejects_invalid_id(self, mock_get_connection):
+        from modules.patient import get_patient_by_id
+
+        with self.assertRaises(ValueError):
+            get_patient_by_id(0)
+
+        mock_get_connection.assert_not_called()
+
 
 
 if __name__ == "__main__":
