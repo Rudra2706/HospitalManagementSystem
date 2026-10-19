@@ -75,7 +75,6 @@ class DoctorTests(unittest.TestCase):
 
         connection.rollback.assert_called_once()
         connection.close.assert_called_once()
-    
     @patch("modules.doctor.get_connection")
     def test_get_all_doctors_returns_records(self, mock_get_connection):
         connection = MagicMock()
@@ -118,7 +117,6 @@ class DoctorTests(unittest.TestCase):
             get_doctor_by_id(0)
 
         mock_get_connection.assert_not_called()
-    
     @patch("modules.doctor.get_connection")
     def test_update_doctor_success(self, mock_get_connection):
         from modules.doctor import update_doctor
@@ -180,7 +178,6 @@ class DoctorTests(unittest.TestCase):
             )
 
         mock_get_connection.assert_not_called()
-    
     @patch("modules.doctor.get_connection")
     def test_delete_doctor_success(self, mock_get_connection):
         from modules.doctor import delete_doctor
