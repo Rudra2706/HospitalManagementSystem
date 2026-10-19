@@ -1,5 +1,7 @@
+
 import unittest
-from datetime import date, datetime
+import tempfile
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -10,9 +12,18 @@ from modules.billing import (
     get_bill_by_id,
     update_payment_status,
 )
+from reports.report_generator import (
+    export_to_csv,
+    get_appointment_report,
+    get_billing_report,
+    get_payment_summary,
+    get_patient_report,
+    get_doctor_report,
+)
 
 
 class BillingIntegrationTests(unittest.TestCase):
+    """Test billing and reports against the real MySQL database."""
 
     def setUp(self):
         self.connection = get_connection()
@@ -78,18 +89,14 @@ class BillingIntegrationTests(unittest.TestCase):
                 ),
             )
             self.appointment_id = self.cursor.lastrowid
-
             self.connection.commit()
 
         except Exception:
             self.connection.rollback()
-            self.cursor.close()
-            self.connection.close()
             raise
 
     def tearDown(self):
         try:
-            # Delete only records created by this test.
             if self.bill_id is not None:
                 self.cursor.execute(
                     "DELETE FROM bills WHERE bill_id = %s",
@@ -125,17 +132,16 @@ class BillingIntegrationTests(unittest.TestCase):
             self.connection.close()
 
     def test_billing_lifecycle(self):
-        # 1. Create a bill using the real database.
+        # 1. Create a bill.
         self.bill_id = create_bill(
             self.appointment_id,
             Decimal("500.00"),
             Decimal("200.00"),
             Decimal("50.00"),
         )
-
         self.assertIsInstance(self.bill_id, int)
 
-        # 2. Verify the stored bill and calculated total.
+        # 2. Verify the bill and its calculated total.
         bill = get_bill_by_id(self.bill_id)
 
         self.assertIsNotNone(bill)
@@ -146,11 +152,10 @@ class BillingIntegrationTests(unittest.TestCase):
         self.assertEqual(bill["total_amount"], Decimal("750.00"))
         self.assertEqual(bill["payment_status"], "Pending")
 
-        # 3. Verify the bill appears in the complete bill listing.
+        # 3. Verify the bill appears in the complete listing.
         all_bills = get_all_bills()
         self.assertTrue(
-            any(bill_record["bill_id"] == self.bill_id
-                for bill_record in all_bills)
+            any(row["bill_id"] == self.bill_id for row in all_bills)
         )
 
         # 4. Mark the bill as paid.
@@ -162,7 +167,57 @@ class BillingIntegrationTests(unittest.TestCase):
         self.assertEqual(paid_bill["payment_status"], "Paid")
         self.assertEqual(paid_bill["payment_method"], "UPI")
 
-        # 5. Verify a paid bill cannot be changed again.
+        # 5. Verify reports contain the test records.
+        appointment_report = get_appointment_report(
+            start_date=date.today(),
+            end_date=date.today() + timedelta(days=1),
+        )
+        self.assertTrue(
+            any(
+                row["appointment_id"] == self.appointment_id
+                for row in appointment_report
+            )
+        )
+
+        billing_report = get_billing_report()
+        self.assertTrue(
+            any(row["bill_id"] == self.bill_id for row in billing_report)
+        )
+
+        patient_report = get_patient_report()
+        self.assertTrue(
+            any(
+                row["patient_id"] == self.patient_id
+                for row in patient_report
+            )
+        )
+
+        doctor_report = get_doctor_report()
+        self.assertTrue(
+            any(
+                row["doctor_id"] == self.doctor_id
+                for row in doctor_report
+            )
+        )
+
+        self.assertIsInstance(get_payment_summary(), list)
+
+        # 6. Verify CSV export.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            csv_path = export_to_csv(
+                patient_report,
+                ["patient_id", "full_name", "phone"],
+                "integration_patients",
+                output_dir=temp_dir,
+            )
+
+            self.assertTrue(csv_path.exists())
+            self.assertEqual(csv_path.suffix, ".csv")
+
+            csv_content = csv_path.read_text(encoding="utf-8-sig")
+            self.assertIn("Billing Test Patient", csv_content)
+
+        # 7. A paid bill cannot be cancelled again.
         self.assertFalse(
             update_payment_status(self.bill_id, "Cancelled")
         )
