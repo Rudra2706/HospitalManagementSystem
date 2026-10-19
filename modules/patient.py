@@ -1,0 +1,51 @@
+
+from modules.database import get_connection
+
+
+def add_patient(full_name, age, gender, phone, address=None, blood_group=None):
+    """Add a new patient to the database."""
+
+    if not full_name or not full_name.strip():
+        raise ValueError("Patient name cannot be empty.")
+
+    if not isinstance(age, int) or isinstance(age, bool) or age < 0 or age > 130:
+        raise ValueError("Age must be a whole number between 0 and 130.")
+
+    if not gender or not gender.strip():
+        raise ValueError("Gender cannot be empty.")
+
+    if not phone or not phone.strip():
+        raise ValueError("Phone number cannot be empty.")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        query = """
+            INSERT INTO patients
+                (full_name, age, gender, phone, address, blood_group)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """
+
+        values = (
+            full_name.strip(),
+            age,
+            gender.strip(),
+            phone.strip(),
+            address.strip() if address and address.strip() else None,
+            blood_group.strip() if blood_group and blood_group.strip() else None,
+        )
+
+        cursor.execute(query, values)
+        connection.commit()
+
+        return cursor.lastrowid
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        if connection.is_connected():
+            connection.close()
