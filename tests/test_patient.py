@@ -84,6 +84,56 @@ class PatientValidationTests(unittest.TestCase):
 
         mock_get_connection.assert_not_called()
 
+    @patch("modules.patient.get_connection")
+    def test_update_patient_success(self, mock_get_connection):
+        from modules.patient import update_patient
+
+        connection = MagicMock()
+        cursor = MagicMock()
+        mock_get_connection.return_value = connection
+        connection.cursor.return_value = cursor
+        cursor.rowcount = 1
+
+        result = update_patient(
+            1, "Updated Patient", 30, "Female", "9876543210",
+            "Hyderabad", "O+"
+        )
+
+        self.assertTrue(result)
+        cursor.execute.assert_called_once()
+        connection.commit.assert_called_once()
+        connection.close.assert_called_once()
+
+    @patch("modules.patient.get_connection")
+    def test_update_patient_not_found(self, mock_get_connection):
+        from modules.patient import update_patient
+
+        connection = MagicMock()
+        cursor = MagicMock()
+        mock_get_connection.return_value = connection
+        connection.cursor.return_value = cursor
+        cursor.rowcount = 0
+
+        result = update_patient(
+            999, "Updated Patient", 30, "Female", "9876543210"
+        )
+
+        self.assertFalse(result)
+        connection.commit.assert_not_called()
+        connection.close.assert_called_once()
+
+    @patch("modules.patient.get_connection")
+    def test_update_patient_rejects_invalid_id(self, mock_get_connection):
+        from modules.patient import update_patient
+
+        with self.assertRaises(ValueError):
+            update_patient(
+                0, "Updated Patient", 30, "Female", "9876543210"
+            )
+
+        mock_get_connection.assert_not_called()
+
+
 
 
 if __name__ == "__main__":
