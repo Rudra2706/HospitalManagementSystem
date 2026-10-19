@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     doctor_id INT NOT NULL,
     appointment_date DATE NOT NULL,
     appointment_time TIME NOT NULL,
-    reason VARCHAR(255),
+    reason VARCHAR(500),
     status ENUM('Scheduled', 'Completed', 'Cancelled')
         DEFAULT 'Scheduled',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
