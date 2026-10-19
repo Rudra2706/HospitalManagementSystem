@@ -169,3 +169,38 @@ def update_patient(
     finally:
         if connection.is_connected():
             connection.close()
+
+def delete_patient(patient_id):
+    """Delete a patient if no related records prevent deletion."""
+
+    if (
+        not isinstance(patient_id, int)
+        or isinstance(patient_id, bool)
+        or patient_id <= 0
+    ):
+        raise ValueError("Patient ID must be a positive integer.")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            "DELETE FROM patients WHERE patient_id = %s",
+            (patient_id,)
+        )
+
+        deleted = cursor.rowcount > 0
+
+        if deleted:
+            connection.commit()
+
+        return deleted
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        if connection.is_connected():
+            connection.close()

@@ -133,6 +133,52 @@ class PatientValidationTests(unittest.TestCase):
 
         mock_get_connection.assert_not_called()
 
+    @patch("modules.patient.get_connection")
+    def test_delete_patient_success(self, mock_get_connection):
+        from modules.patient import delete_patient
+
+        connection = MagicMock()
+        cursor = MagicMock()
+        mock_get_connection.return_value = connection
+        connection.cursor.return_value = cursor
+        cursor.rowcount = 1
+
+        result = delete_patient(1)
+
+        self.assertTrue(result)
+        cursor.execute.assert_called_once_with(
+            "DELETE FROM patients WHERE patient_id = %s",
+            (1,)
+        )
+        connection.commit.assert_called_once()
+        connection.close.assert_called_once()
+
+    @patch("modules.patient.get_connection")
+    def test_delete_patient_not_found(self, mock_get_connection):
+        from modules.patient import delete_patient
+
+        connection = MagicMock()
+        cursor = MagicMock()
+        mock_get_connection.return_value = connection
+        connection.cursor.return_value = cursor
+        cursor.rowcount = 0
+
+        result = delete_patient(999)
+
+        self.assertFalse(result)
+        connection.commit.assert_not_called()
+        connection.close.assert_called_once()
+
+    @patch("modules.patient.get_connection")
+    def test_delete_patient_rejects_invalid_id(self, mock_get_connection):
+        from modules.patient import delete_patient
+
+        with self.assertRaises(ValueError):
+            delete_patient(0)
+
+        mock_get_connection.assert_not_called()
+
+
 
 
 
