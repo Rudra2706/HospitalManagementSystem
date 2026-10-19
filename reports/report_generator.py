@@ -10,16 +10,6 @@ from modules.database import get_connection
 DEFAULT_EXPORT_DIR = Path("reports") / "exports"
 
 
-def _format_csv_value(value):
-    """Convert database values into CSV-friendly values."""
-
-    if isinstance(value, (date, datetime)):
-        return value.isoformat()
-
-    if isinstance(value, Decimal):
-        return str(value)
-
-    return value
 def export_to_csv(rows, fieldnames, filename, output_dir=DEFAULT_EXPORT_DIR):
     """Export dictionaries to a CSV file and return the file path."""
 
