@@ -16,3 +16,5 @@ config.py
 # Temporary files
 *.tmp
 *.log
+# Local VS Code workspace
+*.code-workspace
