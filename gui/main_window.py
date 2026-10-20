@@ -4,6 +4,7 @@ from gui.appointment_view import AppointmentView
 from gui.patient_view import PatientView
 from gui.doctor_view import DoctorView
 from gui.billing_view import BillingView
+from gui.reports_view import ReportsView
 from datetime import date, datetime, time, timedelta
 from modules import patient as patient_backend
 from modules import doctor as doctor_backend
@@ -302,6 +303,7 @@ class MainWindow(tk.Tk):
             ("Doctors", "Doctors"),
             ("Appointments", "Appointments"),
             ("Billing", "Billing"),
+            ("Reports", "Reports"),
         ]
 
         for label, page_name in navigation_items:
@@ -371,6 +373,8 @@ class MainWindow(tk.Tk):
             view_class = AppointmentView
         elif page_name == "Billing":
             view_class = BillingView
+        elif page_name == "Reports":
+            view_class = ReportsView
         else:
             self.show_placeholder(page_name)
             return
